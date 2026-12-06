@@ -1,0 +1,64 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --theme-paper: #FAF6EE;
+  --theme-paper-warm: #F2EADB;
+  --theme-paper-card: #FFFDF8;
+  --theme-ink: #16324F;
+  --theme-ink-muted: #4A6278;
+  --theme-accent: #D95D5B;
+  --theme-accent-soft: #F5DCDA;
+  --theme-accent-contrast: #FFFDF9;
+  --theme-line: rgba(22, 50, 79, 0.14);
+  --theme-balloon-fill: #D95D5B;
+  --theme-balloon-highlight: #F4A39F;
+  --theme-shadow-tint: rgba(22, 50, 79, 0.12);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Tactile fine paper texture using subtle SVG data URI */
+.keepsake-paper {
+  background-color: var(--theme-paper);
+  background-image:
+    radial-gradient(circle at 18% 12%, rgba(255, 255, 255, 0.55) 0%, transparent 45%),
+    radial-gradient(circle at 82% 88%, var(--theme-paper-warm) 0%, transparent 50%);
+}
+
+/* Subtle left book-spine binding shadow */
+.book-spine-shadow {
+  background: linear-gradient(
+    90deg,
+    rgba(22, 50, 79, 0.08) 0%,
+    rgba(22, 50, 79, 0.03) 6px,
+    rgba(255, 255, 255, 0.4) 10px,
+    transparent 20px
+  );
+}
+
+/* 3D perspective stage for the short GSAP page turn */
+.book-stage {
+  perspective: 1400px;
+}
+
+.book-leaf {
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+
+/* Accessible focus ring tailored to the keepsake theme */
+.keepsake-focus:focus-visible {
+  outline: 2px solid var(--theme-accent);
+  outline-offset: 3px;
+}
