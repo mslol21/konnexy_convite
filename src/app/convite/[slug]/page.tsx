@@ -6,7 +6,7 @@ import {
   getPublishedEventBySlug,
   resolvePublicGuestToken,
 } from "@/lib/db/events-repo";
-import { KeepsakeInvitation } from "@/components/invitation/KeepsakeInvitation";
+import { InvitationRenderer } from "@/components/invitation/InvitationRenderer";
 import { ServerRsvpSection } from "@/components/invitation/ServerRsvpSection";
 
 export const dynamic = "force-dynamic";
@@ -51,7 +51,8 @@ export default async function PublishedEventPage({
 
   return (
     <main className="min-h-dvh bg-[#EDE5D7] px-3 py-4 sm:px-6 sm:py-8">
-      <KeepsakeInvitation
+      <InvitationRenderer
+        templateId={event.templateId}
         event={event.publishedData}
         theme={theme}
         mode="public"

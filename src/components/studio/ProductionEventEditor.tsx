@@ -29,6 +29,7 @@ import type {
   InvitationEventData,
   StoryMoment,
   ThemePaletteId,
+  WeddingDetails,
 } from "@/types/invitation";
 import type {
   GuestGroupWithRsvp,
@@ -36,7 +37,7 @@ import type {
   MediaSlot,
   ProductionEventRecord,
 } from "@/types/production";
-import { KeepsakeInvitation } from "@/components/invitation/KeepsakeInvitation";
+import { InvitationRenderer } from "@/components/invitation/InvitationRenderer";
 import { ServerRsvpSection } from "@/components/invitation/ServerRsvpSection";
 
 interface ProductionEventEditorProps {
@@ -129,6 +130,33 @@ export function ProductionEventEditor({
       moments: prev.moments.map((m, i) => (i === index ? { ...m, ...patch } : m)),
     }));
   }
+
+  function updateWeddingField<K extends keyof WeddingDetails>(
+    key: K,
+    value: WeddingDetails[K]
+  ) {
+    setDraft((prev) => ({
+      ...prev,
+      weddingDetails: {
+        monogram: prev.weddingDetails?.monogram ?? "",
+        ceremonyTitle: prev.weddingDetails?.ceremonyTitle ?? "Cerimônia",
+        ceremonyTime: prev.weddingDetails?.ceremonyTime ?? "",
+        ceremonyVenue: prev.weddingDetails?.ceremonyVenue ?? "",
+        ceremonyAddress: prev.weddingDetails?.ceremonyAddress ?? "",
+        receptionTitle: prev.weddingDetails?.receptionTitle ?? "Recepção & Jantar",
+        receptionTime: prev.weddingDetails?.receptionTime ?? "",
+        receptionVenue: prev.weddingDetails?.receptionVenue ?? "",
+        dressCode: prev.weddingDetails?.dressCode ?? "",
+        giftMessage: prev.weddingDetails?.giftMessage ?? "",
+        giftListUrl: prev.weddingDetails?.giftListUrl ?? "",
+        giftPixKey: prev.weddingDetails?.giftPixKey ?? "",
+        giftPixLabel: prev.weddingDetails?.giftPixLabel ?? "Chave Pix",
+        [key]: value,
+      },
+    }));
+  }
+
+  const isWeddingTemplate = eventRecord.templateId === "casamento-atelier";
 
   async function persistDraftToServer(
     overrideDraft?: InvitationEventData,
@@ -732,6 +760,153 @@ export function ProductionEventEditor({
               </div>
             </section>
 
+            {/* Wedding-specific editorial section */}
+            {isWeddingTemplate ? (
+              <section className="rounded-2xl border border-[#16324F]/12 bg-[#FAF6EE] p-5 shadow-sm">
+                <h2 className="font-display text-lg font-semibold text-[#16324F]">
+                  Detalhes do casamento (Monograma, Cerimônia, Dress Code e Presentes)
+                </h2>
+                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="wed-monogram"
+                      className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#4A6278]"
+                    >
+                      Monograma da capa
+                    </label>
+                    <input
+                      id="wed-monogram"
+                      type="text"
+                      value={draft.weddingDetails?.monogram ?? ""}
+                      onChange={(e) => updateWeddingField("monogram", e.target.value)}
+                      placeholder="Ex.: C & L"
+                      className="keepsake-focus mt-1.5 w-full rounded-xl border border-[#16324F]/15 bg-white px-3.5 py-2.5 text-sm text-[#16324F]"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="wed-ceremony-time"
+                      className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#4A6278]"
+                    >
+                      Horário da cerimônia
+                    </label>
+                    <input
+                      id="wed-ceremony-time"
+                      type="text"
+                      value={draft.weddingDetails?.ceremonyTime ?? ""}
+                      onChange={(e) => updateWeddingField("ceremonyTime", e.target.value)}
+                      className="keepsake-focus mt-1.5 w-full rounded-xl border border-[#16324F]/15 bg-white px-3.5 py-2.5 text-sm text-[#16324F]"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label
+                      htmlFor="wed-ceremony-venue"
+                      className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#4A6278]"
+                    >
+                      Local da cerimônia
+                    </label>
+                    <input
+                      id="wed-ceremony-venue"
+                      type="text"
+                      value={draft.weddingDetails?.ceremonyVenue ?? ""}
+                      onChange={(e) => updateWeddingField("ceremonyVenue", e.target.value)}
+                      className="keepsake-focus mt-1.5 w-full rounded-xl border border-[#16324F]/15 bg-white px-3.5 py-2.5 text-sm text-[#16324F]"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="wed-reception-time"
+                      className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#4A6278]"
+                    >
+                      Horário da recepção
+                    </label>
+                    <input
+                      id="wed-reception-time"
+                      type="text"
+                      value={draft.weddingDetails?.receptionTime ?? ""}
+                      onChange={(e) => updateWeddingField("receptionTime", e.target.value)}
+                      className="keepsake-focus mt-1.5 w-full rounded-xl border border-[#16324F]/15 bg-white px-3.5 py-2.5 text-sm text-[#16324F]"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="wed-reception-venue"
+                      className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#4A6278]"
+                    >
+                      Local da recepção
+                    </label>
+                    <input
+                      id="wed-reception-venue"
+                      type="text"
+                      value={draft.weddingDetails?.receptionVenue ?? ""}
+                      onChange={(e) => updateWeddingField("receptionVenue", e.target.value)}
+                      className="keepsake-focus mt-1.5 w-full rounded-xl border border-[#16324F]/15 bg-white px-3.5 py-2.5 text-sm text-[#16324F]"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label
+                      htmlFor="wed-dress-code"
+                      className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#4A6278]"
+                    >
+                      Dress Code (orientação de traje)
+                    </label>
+                    <textarea
+                      id="wed-dress-code"
+                      rows={2}
+                      value={draft.weddingDetails?.dressCode ?? ""}
+                      onChange={(e) => updateWeddingField("dressCode", e.target.value)}
+                      className="keepsake-focus mt-1.5 w-full rounded-xl border border-[#16324F]/15 bg-white px-3.5 py-2.5 text-sm text-[#16324F]"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label
+                      htmlFor="wed-gift-url"
+                      className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#4A6278]"
+                    >
+                      Link da lista de presentes
+                    </label>
+                    <input
+                      id="wed-gift-url"
+                      type="url"
+                      value={draft.weddingDetails?.giftListUrl ?? ""}
+                      onChange={(e) => updateWeddingField("giftListUrl", e.target.value)}
+                      className="keepsake-focus mt-1.5 w-full rounded-xl border border-[#16324F]/15 bg-white px-3.5 py-2.5 text-sm text-[#16324F]"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="wed-pix-key"
+                      className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#4A6278]"
+                    >
+                      Chave Pix (opcional)
+                    </label>
+                    <input
+                      id="wed-pix-key"
+                      type="text"
+                      value={draft.weddingDetails?.giftPixKey ?? ""}
+                      onChange={(e) => updateWeddingField("giftPixKey", e.target.value)}
+                      className="keepsake-focus mt-1.5 w-full rounded-xl border border-[#16324F]/15 bg-white px-3.5 py-2.5 text-sm text-[#16324F]"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="wed-pix-label"
+                      className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#4A6278]"
+                    >
+                      Rótulo do Pix
+                    </label>
+                    <input
+                      id="wed-pix-label"
+                      type="text"
+                      value={draft.weddingDetails?.giftPixLabel ?? ""}
+                      onChange={(e) => updateWeddingField("giftPixLabel", e.target.value)}
+                      className="keepsake-focus mt-1.5 w-full rounded-xl border border-[#16324F]/15 bg-white px-3.5 py-2.5 text-sm text-[#16324F]"
+                    />
+                  </div>
+                </div>
+              </section>
+            ) : null}
+
             {/* Permanent Photos & Story */}
             <section className="rounded-2xl border border-[#16324F]/12 bg-[#FAF6EE] p-5 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1121,7 +1296,8 @@ export function ProductionEventEditor({
                 style={{ maxWidth: `${previewWidth}px` }}
                 className="w-full transition-[max-width] duration-200"
               >
-                <KeepsakeInvitation
+                <InvitationRenderer
+                  templateId={eventRecord.templateId}
                   event={draft}
                   theme={activeTheme}
                   mode="preview"

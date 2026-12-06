@@ -34,13 +34,39 @@ describe("Konnexy Convites — Fluxo de Produção (PostgreSQL)", () => {
     await resetDbForTests();
   });
 
-  it("isola a demonstração bloqueando o slug reservado 'miguel'", async () => {
+  it("isola a demonstração bloqueando os slugs reservados 'miguel' e 'clara-e-lucas'", async () => {
     await expect(
       createEventFromMiguelTemplate({
         slug: "miguel",
         childName: "Miguel",
       })
     ).rejects.toThrow(/reservado/i);
+
+    await expect(
+      createEventFromMiguelTemplate({
+        slug: "clara-e-lucas",
+        childName: "Clara & Lucas",
+        templateId: "casamento-atelier",
+      })
+    ).rejects.toThrow(/reservado/i);
+  });
+
+  it("cria e publica evento de Casamento com monograma, dress code, lista de presentes e paleta própria", async () => {
+    const { event: weddingEvent } = await createEventFromMiguelTemplate({
+      slug: "beatriz-e-mateus",
+      childName: "Beatriz & Mateus",
+      templateId: "casamento-atelier",
+    });
+
+    expect(weddingEvent.templateId).toBe("casamento-atelier");
+    expect(weddingEvent.draftThemeId).toBe("perola-oliva");
+    expect(weddingEvent.draftData.weddingDetails?.dressCode).toBeTruthy();
+    expect(weddingEvent.draftData.weddingDetails?.giftPixKey).toBeTruthy();
+
+    const published = await publishEvent(weddingEvent.id);
+    expect(published?.status).toBe("published");
+    expect(published?.publishedThemeId).toBe("perola-oliva");
+    expect(published?.publishedData?.childName).toBe("Beatriz & Mateus");
   });
 
   it("separa rascunho de versão publicada e preserva data publicada após edição de rascunho", async () => {

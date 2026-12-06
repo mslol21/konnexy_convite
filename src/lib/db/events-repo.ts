@@ -1,5 +1,5 @@
-import { MIGUEL_DEFAULT_EVENT } from "@/data/miguel-event";
 import { DEFAULT_THEME_ID, INVITATION_THEMES } from "@/data/themes";
+import { getTemplateById } from "@/data/templates";
 import {
   generateGuestToken,
   generateHostAccessCode,
@@ -7,7 +7,12 @@ import {
   verifySecret,
 } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
-import type { InvitationEventData, RsvpStatus, ThemePaletteId } from "@/types/invitation";
+import type {
+  InvitationEventData,
+  InvitationTemplateId,
+  RsvpStatus,
+  ThemePaletteId,
+} from "@/types/invitation";
 import type {
   EventLifecycleStatus,
   GuestGroupRsvpState,
@@ -20,7 +25,15 @@ import type {
   ServerRsvpRecord,
 } from "@/types/production";
 
-const RESERVED_SLUGS = new Set(["miguel", "novo", "api", "studio", "painel", "admin"]);
+const RESERVED_SLUGS = new Set([
+  "miguel",
+  "clara-e-lucas",
+  "novo",
+  "api",
+  "studio",
+  "painel",
+  "admin",
+]);
 
 export function normalizeSlug(raw: string): string {
   return raw
@@ -118,10 +131,11 @@ function mapEventRow(row: EventRow): ProductionEventRecord {
   };
 }
 
-export async function createEventFromMiguelTemplate(input: {
+export async function createEventFromTemplate(input: {
   slug: string;
   childName: string;
   celebrationLine?: string;
+  templateId?: InvitationTemplateId;
 }): Promise<{ event: ProductionEventRecord; hostAccessCode: string }> {
   const normalizedSlug = normalizeSlug(input.slug);
   const slugError = validateSlug(normalizedSlug);
@@ -131,7 +145,7 @@ export async function createEventFromMiguelTemplate(input: {
 
   const childName = input.childName.trim();
   if (!childName) {
-    throw new Error("Informe o nome da criança para criar o evento.");
+    throw new Error("Informe o nome principal do evento (criança, casal ou anfitrião).");
   }
 
   const db = await getDb();
@@ -143,11 +157,13 @@ export async function createEventFromMiguelTemplate(input: {
     throw new Error(`Já existe um evento com o endereço "/convite/${normalizedSlug}".`);
   }
 
+  const template = getTemplateById(input.templateId);
   const draftData: InvitationEventData = {
-    ...structuredClone(MIGUEL_DEFAULT_EVENT),
+    ...structuredClone(template.defaultData),
     slug: normalizedSlug,
     childName,
-    celebrationLine: input.celebrationLine?.trim() || MIGUEL_DEFAULT_EVENT.celebrationLine,
+    celebrationLine:
+      input.celebrationLine?.trim() || template.defaultData.celebrationLine,
   };
 
   const hostAccessCode = generateHostAccessCode();
@@ -162,9 +178,15 @@ export async function createEventFromMiguelTemplate(input: {
        draft_theme_id,
        host_access_code_hash
      )
-     VALUES ($1, 'miguel-1-aninho', 'draft', $2::jsonb, $3, $4)
+     VALUES ($1, $2, 'draft', $3::jsonb, $4, $5)
      RETURNING *`,
-    [normalizedSlug, JSON.stringify(draftData), DEFAULT_THEME_ID, hostAccessCodeHash]
+    [
+      normalizedSlug,
+      template.id,
+      JSON.stringify(draftData),
+      template.defaultThemeId,
+      hostAccessCodeHash,
+    ]
   );
 
   return {
@@ -172,6 +194,8 @@ export async function createEventFromMiguelTemplate(input: {
     hostAccessCode,
   };
 }
+
+export const createEventFromMiguelTemplate = createEventFromTemplate;
 
 export async function listEvents(): Promise<ProductionEventRecord[]> {
   const db = await getDb();

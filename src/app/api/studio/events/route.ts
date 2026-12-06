@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getOperatorSession } from "@/lib/auth";
-import { createEventFromMiguelTemplate, listEvents } from "@/lib/db/events-repo";
+import { createEventFromTemplate, listEvents } from "@/lib/db/events-repo";
 import { ConfigurationError } from "@/lib/env-check";
+import type { InvitationTemplateId } from "@/types/invitation";
 
 export async function GET() {
   try {
@@ -37,12 +38,14 @@ export async function POST(request: Request) {
       slug?: string;
       childName?: string;
       celebrationLine?: string;
+      templateId?: InvitationTemplateId;
     };
 
-    const result = await createEventFromMiguelTemplate({
+    const result = await createEventFromTemplate({
       slug: body.slug ?? "",
       childName: body.childName ?? "",
       celebrationLine: body.celebrationLine,
+      templateId: body.templateId,
     });
 
     return NextResponse.json(result, { status: 201 });

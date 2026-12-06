@@ -5,7 +5,7 @@ import { ArrowLeft, Lock } from "lucide-react";
 import { getOperatorSession } from "@/lib/auth";
 import { getEventById } from "@/lib/db/events-repo";
 import { getThemeById } from "@/data/themes";
-import { KeepsakeInvitation } from "@/components/invitation/KeepsakeInvitation";
+import { InvitationRenderer } from "@/components/invitation/InvitationRenderer";
 import { ServerRsvpSection } from "@/components/invitation/ServerRsvpSection";
 
 export const dynamic = "force-dynamic";
@@ -46,7 +46,8 @@ export default async function AuthorizedDraftPreviewPage({ params }: PageProps) 
         </Link>
       </div>
 
-      <KeepsakeInvitation
+      <InvitationRenderer
+        templateId={event.templateId}
         event={event.draftData}
         theme={theme}
         mode="preview"

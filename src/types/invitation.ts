@@ -2,7 +2,34 @@ export type ThemePaletteId =
   | "marfim-goiaba"
   | "areia-oliva"
   | "ceu-terracota"
-  | "linho-ameixa";
+  | "linho-ameixa"
+  | "perola-oliva"
+  | "champanhe-borgonha";
+
+export type EventCategoryId =
+  | "aniversario-infantil"
+  | "casamento"
+  | "aniversario-adulto"
+  | "cha-bebe"
+  | "eventos";
+
+export type InvitationTemplateId = "miguel-1-aninho" | "casamento-atelier";
+
+export interface WeddingDetails {
+  monogram: string;
+  ceremonyTitle: string;
+  ceremonyTime: string;
+  ceremonyVenue: string;
+  ceremonyAddress: string;
+  receptionTitle: string;
+  receptionTime: string;
+  receptionVenue: string;
+  dressCode: string;
+  giftMessage: string;
+  giftListUrl: string;
+  giftPixKey: string;
+  giftPixLabel: string;
+}
 
 export interface ThemeTokens {
   paper: string;
@@ -59,6 +86,7 @@ export interface InvitationEventData {
   heroPhoto: HeroPhoto;
   showStory: boolean;
   moments: StoryMoment[];
+  weddingDetails?: WeddingDetails;
 }
 
 export type RsvpStatus = "confirmed" | "declined";

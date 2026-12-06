@@ -15,6 +15,8 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
+import { getTemplateById, TEMPLATE_LIST } from "@/data/templates";
+import type { InvitationTemplateId } from "@/types/invitation";
 import type { ProductionEventRecord } from "@/types/production";
 
 interface OperatorDashboardProps {
@@ -38,6 +40,7 @@ export function OperatorDashboard({
 }: OperatorDashboardProps) {
   const router = useRouter();
   const [events, setEvents] = useState<ProductionEventRecord[]>(initialEvents);
+  const [templateId, setTemplateId] = useState<InvitationTemplateId>("miguel-1-aninho");
   const [childName, setChildName] = useState("");
   const [slug, setSlug] = useState("");
   const [celebrationLine, setCelebrationLine] = useState("faz 1 aninho");
@@ -59,6 +62,7 @@ export function OperatorDashboard({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          templateId,
           childName,
           slug: slug || slugifyClient(childName),
           celebrationLine,
@@ -151,11 +155,7 @@ export function OperatorDashboard({
                 Criar novo evento real
               </h1>
               <p className="mt-1 text-sm text-[#4A6278]">
-                Baseado no modelo ilustrado{" "}
-                <strong className="font-semibold text-[#16324F]">
-                  Miguel faz 1 aninho
-                </strong>
-                . O evento nasce como rascunho privado até você publicar.
+                Escolha a categoria e o modelo abaixo. O evento nasce como rascunho privado até você publicar.
               </p>
             </div>
           </div>
@@ -225,24 +225,71 @@ export function OperatorDashboard({
             onSubmit={handleCreateEvent}
             className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3"
           >
+            <div className="sm:col-span-3">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#4A6278]">
+                Categoria e modelo do convite
+              </p>
+              <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {TEMPLATE_LIST.map((tpl) => {
+                  const selected = tpl.id === templateId;
+                  return (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => {
+                        setTemplateId(tpl.id);
+                        setCelebrationLine(tpl.defaultData.celebrationLine);
+                      }}
+                      className={`keepsake-focus rounded-xl border p-3.5 text-left transition-colors ${
+                        selected
+                          ? "border-[#16324F] bg-white shadow-sm"
+                          : "border-[#16324F]/12 bg-[#FFFDF8]/70 hover:bg-white"
+                      }`}
+                    >
+                      <span className="inline-block rounded-full bg-[#F5DCDA]/80 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#16324F]">
+                        {tpl.categoryLabel}
+                      </span>
+                      <p className="mt-1.5 font-display text-sm font-bold text-[#16324F]">
+                        {tpl.name}
+                      </p>
+                      <p className="mt-0.5 text-xs leading-snug text-[#4A6278]">
+                        {tpl.description}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <div>
               <label
                 htmlFor="new-child-name"
                 className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#4A6278]"
               >
-                Nome da criança
+                {templateId === "casamento-atelier"
+                  ? "Nomes do casal"
+                  : "Nome da criança / anfitrião"}
               </label>
               <input
                 id="new-child-name"
                 type="text"
                 required
-                placeholder="Ex.: Sofia"
+                placeholder={
+                  templateId === "casamento-atelier"
+                    ? "Ex.: Beatriz & Mateus"
+                    : "Ex.: Sofia"
+                }
                 value={childName}
                 onChange={(e) => {
                   const val = e.target.value;
                   setChildName(val);
                   if (!slug) {
-                    setSlug(slugifyClient(`${val}-1-ano`));
+                    setSlug(
+                      slugifyClient(
+                        templateId === "casamento-atelier" ? val : `${val}-1-ano`
+                      )
+                    );
                   }
                 }}
                 className="keepsake-focus mt-1.5 w-full rounded-xl border border-[#16324F]/15 bg-white px-3.5 py-2.5 text-sm text-[#16324F]"
@@ -297,7 +344,7 @@ export function OperatorDashboard({
                 ) : (
                   <>
                     <Plus className="h-4 w-4" aria-hidden="true" />
-                    <span>Criar evento a partir do modelo Miguel</span>
+                    <span>Criar evento ({getTemplateById(templateId).categoryLabel})</span>
                   </>
                 )}
               </button>
@@ -327,6 +374,9 @@ export function OperatorDashboard({
                 >
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center rounded-full bg-[#EFE8DC] px-2.5 py-0.5 text-[11px] font-semibold text-[#16324F]">
+                        {getTemplateById(ev.templateId).categoryLabel}
+                      </span>
                       <span
                         className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                           ev.status === "published"
