@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { put } from "@vercel/blob";
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import {
   ConfigurationError,
@@ -109,24 +110,37 @@ export function validateUploadedImage(
   };
 }
 
-export function getStorageDriver(): "s3" | "local" {
-  const driver = process.env.STORAGE_DRIVER?.trim().toLowerCase();
-  if (isRemotePersistenceRequired()) {
-    const missing: string[] = [];
-    if (driver !== "s3") missing.push("STORAGE_DRIVER");
-    if (!process.env.S3_BUCKET?.trim()) missing.push("S3_BUCKET");
-    if (!process.env.S3_ACCESS_KEY_ID?.trim()) missing.push("S3_ACCESS_KEY_ID");
-    if (!process.env.S3_SECRET_ACCESS_KEY?.trim()) missing.push("S3_SECRET_ACCESS_KEY");
-    if (!process.env.S3_PUBLIC_URL?.trim()) missing.push("S3_PUBLIC_URL");
+export function getStorageDriver(): "vercel-blob" | "s3" | "local" {
+  const driver = process.env.STORAGE_DRIVER?.trim().toLowerCase() || "";
+  const hasVercelBlobToken = Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim());
 
-    if (missing.length > 0) {
-      throw new ConfigurationError(
-        `Armazenamento local não é permitido na Vercel (Preview/Produção). Configure STORAGE_DRIVER="s3" e as variáveis: ${missing.join(", ")}.`,
-        missing,
-        503
-      );
+  if ((driver === "vercel-blob" || !driver) && hasVercelBlobToken) {
+    return "vercel-blob";
+  }
+
+  if (isRemotePersistenceRequired()) {
+    if (driver === "s3") {
+      const missing: string[] = [];
+      if (!process.env.S3_BUCKET?.trim()) missing.push("S3_BUCKET");
+      if (!process.env.S3_ACCESS_KEY_ID?.trim()) missing.push("S3_ACCESS_KEY_ID");
+      if (!process.env.S3_SECRET_ACCESS_KEY?.trim()) missing.push("S3_SECRET_ACCESS_KEY");
+      if (!process.env.S3_PUBLIC_URL?.trim()) missing.push("S3_PUBLIC_URL");
+
+      if (missing.length > 0) {
+        throw new ConfigurationError(
+          `Configuração S3/R2 incompleta na Vercel. Defina: ${missing.join(", ")}.`,
+          missing,
+          503
+        );
+      }
+      return "s3";
     }
-    return "s3";
+
+    throw new ConfigurationError(
+      'Armazenamento local não é permitido na Vercel (Preview/Produção). Conecte o Vercel Blob (BLOB_READ_WRITE_TOKEN) ou configure STORAGE_DRIVER="s3".',
+      ["BLOB_READ_WRITE_TOKEN"],
+      503
+    );
   }
 
   if (driver === "s3" && process.env.S3_BUCKET) {
@@ -147,10 +161,25 @@ export async function storeImmutableEventImage(params: {
   eventId: string;
   slot: MediaSlot;
   image: ValidatedImage;
-}): Promise<{ objectKey: string; publicUrl: string; driver: "s3" | "local" }> {
+}): Promise<{ objectKey: string; publicUrl: string; driver: "vercel-blob" | "s3" | "local" }> {
   const uniqueId = crypto.randomUUID();
   const objectKey = `events/${params.eventId}/${params.slot}/${uniqueId}.${params.image.extension}`;
   const driver = getStorageDriver();
+
+  if (driver === "vercel-blob") {
+    const blob = await put(objectKey, params.image.buffer, {
+      access: "public",
+      contentType: params.image.mimeType,
+      addRandomSuffix: false,
+      cacheControlMaxAge: 31536000,
+    });
+
+    return {
+      objectKey,
+      publicUrl: blob.url,
+      driver: "vercel-blob",
+    };
+  }
 
   if (driver === "s3") {
     const bucket = process.env.S3_BUCKET!.trim();

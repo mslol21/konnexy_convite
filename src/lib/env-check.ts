@@ -17,7 +17,7 @@ export interface RuntimeConfigReport {
   missingVariables: string[];
   issues: string[];
   databaseMode: "postgres" | "pglite" | "unconfigured";
-  storageMode: "s3" | "local" | "unconfigured";
+  storageMode: "vercel-blob" | "s3" | "local" | "unconfigured";
   publicBaseUrl: string;
   publicBaseUrlSource: "NEXT_PUBLIC_APP_URL" | "VERCEL_URL" | "localhost";
 }
@@ -109,8 +109,9 @@ export function inspectRuntimeConfiguration(): RuntimeConfigReport {
     }
   }
 
-  // 2. Object Storage check (S3 / Cloudflare R2)
+  // 2. Object Storage check (Vercel Blob or S3 / Cloudflare R2)
   const storageDriver = process.env.STORAGE_DRIVER?.trim().toLowerCase() || "";
+  const hasVercelBlobToken = Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim());
   const s3Vars = [
     "S3_BUCKET",
     "S3_ACCESS_KEY_ID",
@@ -119,27 +120,35 @@ export function inspectRuntimeConfiguration(): RuntimeConfigReport {
   ] as const;
 
   let storageMode: RuntimeConfigReport["storageMode"] = "unconfigured";
-  if (storageDriver === "s3") {
+  if (
+    (storageDriver === "vercel-blob" || !storageDriver) &&
+    hasVercelBlobToken
+  ) {
+    storageMode = "vercel-blob";
+  } else if (storageDriver === "s3") {
     storageMode = "s3";
   } else if (storageDriver === "local" || (!storageDriver && !isRemoteRequired)) {
     storageMode = "local";
   }
 
   if (isRemoteRequired) {
-    if (storageDriver !== "s3") {
-      missing.add("STORAGE_DRIVER");
-      issues.push(
-        'Armazenamento local não é permitido em Preview/Produção na Vercel. Configure STORAGE_DRIVER="s3" e as credenciais do bucket S3/R2.'
-      );
-    }
-    for (const key of s3Vars) {
-      if (!process.env[key]?.trim()) {
-        missing.add(key);
+    if (storageMode === "vercel-blob") {
+      // Valid remote object storage via Vercel Blob
+    } else if (storageDriver === "s3") {
+      for (const key of s3Vars) {
+        if (!process.env[key]?.trim()) {
+          missing.add(key);
+        }
       }
-    }
-    if (s3Vars.some((k) => !process.env[k]?.trim())) {
+      if (s3Vars.some((k) => !process.env[k]?.trim())) {
+        issues.push(
+          "Variáveis de armazenamento S3/R2 incompletas (verifique S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_PUBLIC_URL e S3_ENDPOINT para R2)."
+        );
+      }
+    } else {
+      missing.add("BLOB_READ_WRITE_TOKEN");
       issues.push(
-        "Variáveis de armazenamento S3/R2 incompletas (verifique S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_PUBLIC_URL e S3_ENDPOINT para R2)."
+        'Armazenamento local não é permitido em Preview/Produção na Vercel. Conecte o Vercel Blob (BLOB_READ_WRITE_TOKEN) ou configure STORAGE_DRIVER="s3" com credenciais S3/R2.'
       );
     }
   }

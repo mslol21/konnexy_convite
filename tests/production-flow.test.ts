@@ -295,15 +295,31 @@ describe("Konnexy Convites — Fluxo de Produção (PostgreSQL)", () => {
       expect(report.isRemoteRequired).toBe(true);
       expect(report.ok).toBe(false);
       expect(report.missingVariables).toContain("DATABASE_URL");
-      expect(report.missingVariables).toContain("STORAGE_DRIVER");
-      expect(report.missingVariables).toContain("S3_BUCKET");
+      expect(report.missingVariables).toContain("BLOB_READ_WRITE_TOKEN");
       expect(report.missingVariables).toContain("OPERATOR_EMAIL");
       expect(report.missingVariables).toContain("SESSION_SECRET");
+
+      // Quando Neon + Vercel Blob + Auth estão configurados, o ambiente Preview passa com ok = true
+      process.env.DATABASE_URL = "postgresql://user:pass@ep-demo.neon.tech/neondb?sslmode=require";
+      process.env.BLOB_READ_WRITE_TOKEN = "vercel_blob_rw_test_token";
+      delete process.env.STORAGE_DRIVER;
+      process.env.OPERATOR_EMAIL = "operador@konnexy.com.br";
+      process.env.OPERATOR_PASSWORD = "senha-segura-homolog";
+      process.env.SESSION_SECRET = "segredo-super-aleatorio-com-mais-de-32-caracteres";
+
+      const validReport = inspectRuntimeConfiguration();
+      expect(validReport.ok).toBe(true);
+      expect(validReport.databaseMode).toBe("postgres");
+      expect(validReport.storageMode).toBe("vercel-blob");
 
       const base = resolvePublicAppBaseUrl();
       expect(base.url).toBe("https://konnexy-convites-git-homolog.vercel.app");
       expect(base.source).toBe("VERCEL_URL");
     } finally {
+      delete process.env.BLOB_READ_WRITE_TOKEN;
+      delete process.env.OPERATOR_EMAIL;
+      delete process.env.OPERATOR_PASSWORD;
+      delete process.env.SESSION_SECRET;
       if (prevVercel === undefined) delete process.env.VERCEL;
       else process.env.VERCEL = prevVercel;
       if (prevVercelEnv === undefined) delete process.env.VERCEL_ENV;
